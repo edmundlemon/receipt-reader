@@ -1,6 +1,6 @@
 # Receipt Reader
 
-A minimalist Next.js app that lets users upload a receipt, extracts key fields with Gemini Flash 1.5, lets them review and edit the result, and saves JSON records grouped by email.
+A minimalist Next.js app that lets users upload a receipt, extracts key fields with Gemini Flash 3.5 Lite, lets them review and edit the result, and saves JSON records grouped by email.
 
 ## Features
 
@@ -13,15 +13,22 @@ A minimalist Next.js app that lets users upload a receipt, extracts key fields w
 
 ## Setup
 
-1. Copy `.env.example` to `.env.local`
-2. Set `GEMINI_API_KEY`
-3. Run `npm install`
-4. Run `npm run dev`
+1. Create a `.env` file in the root folder.
+2. cd into the project's root folder.
+3. Create and configure the following 2 items in your  `.env` file:
+   1. `GEMINI_API_KEY=<your gemini api key>` **WARNING** DO NOT LEAK YOUR API KEY!
+   2. `RECEIPT_STORAGE_DIR=./receipt-data`
+5. Run `npm install`
+6. Run `npm run dev`
 
 ## Storage
 
 By default, records are saved under `receipt-data/<email>/receipts.json` in local development. The app creates the email folder automatically when it does not exist.
 
-## Vercel note
+## Model used in this project
 
-The app is deployable to Vercel as a Next.js project. The filesystem-backed storage is intended for local development; for durable production persistence on Vercel, connect the storage adapter to a persistent backend.
+Gemini Flash 3.5 Lite
+
+## Prompt used to extract receipt data
+
+'First validate whether the uploaded document is a real receipt. Return only valid JSON with keys isReceipt, merchantName, date, currency, grandTotal. Use ISO-8601 date (yyyy-mm-dd) if possible. If it is not a receipt, return {"isReceipt": false, "merchantName": "", "date": "", "currency": "", "grandTotal": ""}. If a field is missing for a real receipt, return an empty string for that field.'
