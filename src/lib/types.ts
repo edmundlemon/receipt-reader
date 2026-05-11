@@ -8,7 +8,6 @@ export type ReceiptExtraction = {
 export type ReceiptRecord = ReceiptExtraction & {
   id: string;
   email: string;
-  receiptFileName: string;
   createdAt: string;
 };
 

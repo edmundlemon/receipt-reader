@@ -49,3 +49,31 @@ export function saveReceiptToBrowser(record: ReceiptRecord): ReceiptStorageEnvel
   localStorage.setItem(storageKey(normalizedEmail), JSON.stringify(updated));
   return updated;
 }
+
+export function updateReceiptInBrowser(email: string, updatedRecord: ReceiptRecord): ReceiptStorageEnvelope {
+  const normalizedEmail = sanitizeEmail(email);
+  const localStorage = getLocalStorageOrThrow();
+  const current = getReceiptsByEmailFromBrowser(normalizedEmail);
+
+  const updated: ReceiptStorageEnvelope = {
+    email: normalizedEmail,
+    receipts: current.receipts.map((receipt) => (receipt.id === updatedRecord.id ? updatedRecord : receipt))
+  };
+
+  localStorage.setItem(storageKey(normalizedEmail), JSON.stringify(updated));
+  return updated;
+}
+
+export function deleteReceiptFromBrowser(email: string, receiptId: string): ReceiptStorageEnvelope {
+  const normalizedEmail = sanitizeEmail(email);
+  const localStorage = getLocalStorageOrThrow();
+  const current = getReceiptsByEmailFromBrowser(normalizedEmail);
+
+  const updated: ReceiptStorageEnvelope = {
+    email: normalizedEmail,
+    receipts: current.receipts.filter((receipt) => receipt.id !== receiptId)
+  };
+
+  localStorage.setItem(storageKey(normalizedEmail), JSON.stringify(updated));
+  return updated;
+}

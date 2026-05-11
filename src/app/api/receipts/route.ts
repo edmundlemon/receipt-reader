@@ -17,7 +17,6 @@ export async function POST(request: Request) {
     const record: ReceiptRecord = {
       id: randomUUID(),
       email,
-      receiptFileName: String(body.receiptFileName ?? 'receipt'),
       merchantName: String(body.merchantName ?? ''),
       date: String(body.date ?? ''),
       currency: String(body.currency ?? ''),

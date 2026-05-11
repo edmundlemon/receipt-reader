@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { ReceiptStorageEnvelope } from '@/lib/types';
-import { getReceiptsByEmailFromBrowser } from '@/lib/browser-storage';
+import { ReceiptRecord, ReceiptStorageEnvelope } from '@/lib/types';
+import { deleteReceiptFromBrowser, getReceiptsByEmailFromBrowser, updateReceiptInBrowser } from '@/lib/browser-storage';
+import { normalizeToISODate } from '@/lib/receipt-file-name';
 
 export default function RetrievePage() {
   const [email, setEmail] = useState('');
@@ -12,6 +13,8 @@ export default function RetrievePage() {
   const [month, setMonth] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState<ReceiptRecord | null>(null);
 
   async function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -90,6 +93,51 @@ export default function RetrievePage() {
 
   const filtered = data ? filterReceiptsByDate(data.receipts) : [];
 
+  function startEdit(receipt: ReceiptRecord) {
+    setEditingId(receipt.id);
+    setEditForm({ ...receipt });
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setEditForm(null);
+  }
+
+  function saveEdit() {
+    if (!data || !editForm) return;
+
+    const normalizedDate = normalizeToISODate(editForm.date);
+    const normalizedRecord: ReceiptRecord = {
+      ...editForm,
+      date: normalizedDate
+    };
+
+    const updatedEnvelope = updateReceiptInBrowser(data.email, normalizedRecord);
+    setData(updatedEnvelope);
+    setMessage('Record updated in browser storage.');
+    cancelEdit();
+  }
+
+  function deleteRecord(receiptId: string) {
+    if (!data) return;
+
+    if (!window.confirm('Delete this saved record? This action cannot be undone.')) {
+      return;
+    }
+
+    const updatedEnvelope = deleteReceiptFromBrowser(data.email, receiptId);
+    setData(updatedEnvelope);
+    if (!updatedEnvelope.receipts.length) {
+      setMessage('No receipts found for that email in this browser.');
+    } else {
+      setMessage('Record deleted from browser storage.');
+    }
+
+    if (editingId === receiptId) {
+      cancelEdit();
+    }
+  }
+
   return (
     <main className="p-8 bg-gray-50 min-h-screen text-gray-900">
       <div className="mx-auto max-w-4xl">
@@ -148,24 +196,88 @@ export default function RetrievePage() {
                       <h2 className="text-lg font-medium">{receipt.merchantName || 'Unnamed merchant'}</h2>
                       <span className="text-sm text-gray-500">{new Date(receipt.createdAt).toLocaleString()}</span>
                     </div>
-                    <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                      <div>
-                        <div className="text-xs text-gray-500">Date</div>
-                        <div className="font-medium">{receipt.date}</div>
+
+                    {editingId === receipt.id && editForm ? (
+                      <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                        <div>
+                          <label className="text-xs text-gray-500" htmlFor={`merchant-${receipt.id}`}>Merchant</label>
+                          <input
+                            id={`merchant-${receipt.id}`}
+                            className="mt-1 w-full rounded border px-2 py-1"
+                            value={editForm.merchantName}
+                            onChange={(e) => setEditForm((current) => (current ? { ...current, merchantName: e.target.value } : current))}
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs text-gray-500" htmlFor={`date-${receipt.id}`}>Date</label>
+                          <input
+                            id={`date-${receipt.id}`}
+                            type="date"
+                            className="mt-1 w-full rounded border px-2 py-1"
+                            value={editForm.date}
+                            onChange={(e) => setEditForm((current) => (current ? { ...current, date: e.target.value } : current))}
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs text-gray-500" htmlFor={`currency-${receipt.id}`}>Currency</label>
+                          <input
+                            id={`currency-${receipt.id}`}
+                            className="mt-1 w-full rounded border px-2 py-1"
+                            value={editForm.currency}
+                            onChange={(e) => setEditForm((current) => (current ? { ...current, currency: e.target.value } : current))}
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs text-gray-500" htmlFor={`total-${receipt.id}`}>Grand Total</label>
+                          <input
+                            id={`total-${receipt.id}`}
+                            className="mt-1 w-full rounded border px-2 py-1"
+                            value={editForm.grandTotal}
+                            onChange={(e) => setEditForm((current) => (current ? { ...current, grandTotal: e.target.value } : current))}
+                          />
+                        </div>
+
+                        <div className="col-span-2 mt-2 flex gap-2">
+                          <button type="button" onClick={saveEdit} className="rounded bg-black px-3 py-2 text-sm text-white">
+                            Save changes
+                          </button>
+                          <button type="button" onClick={cancelEdit} className="rounded border px-3 py-2 text-sm">
+                            Cancel
+                          </button>
+                        </div>
                       </div>
-                      <div>
-                        <div className="text-xs text-gray-500">Currency</div>
-                        <div className="font-medium">{receipt.currency}</div>
+                    ) : (
+                      <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                        <div>
+                          <div className="text-xs text-gray-500">Date</div>
+                          <div className="font-medium">{receipt.date}</div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-gray-500">Currency</div>
+                          <div className="font-medium">{receipt.currency}</div>
+                        </div>
+                        <div>
+                          <div className="text-xs text-gray-500">Grand Total</div>
+                          <div className="font-medium">{receipt.grandTotal}</div>
+                        </div>
+                        <div />
                       </div>
-                      <div>
-                        <div className="text-xs text-gray-500">Grand Total</div>
-                        <div className="font-medium">{receipt.grandTotal}</div>
+                    )}
+
+                    {editingId !== receipt.id ? (
+                      <div className="mt-3 flex gap-2">
+                        <button type="button" onClick={() => startEdit(receipt)} className="rounded border px-3 py-2 text-sm">
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteRecord(receipt.id)}
+                          className="rounded border border-red-300 px-3 py-2 text-sm text-red-700"
+                        >
+                          Delete
+                        </button>
                       </div>
-                      <div>
-                        <div className="text-xs text-gray-500">File</div>
-                        <div className="font-medium">{receipt.receiptFileName}</div>
-                      </div>
-                    </div>
+                    ) : null}
                   </article>
                 ))}
               </div>

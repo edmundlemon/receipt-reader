@@ -6,7 +6,6 @@ import { ReceiptForm } from '@/components/receipt-form';
 
 export function ReceiptUploader() {
   const [file, setFile] = useState<File | null>(null);
-  const [receiptFileName, setReceiptFileName] = useState('');
   const [result, setResult] = useState<ReceiptExtraction | null>(null);
   const [error, setError] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -25,7 +24,6 @@ export function ReceiptUploader() {
 
     const formData = new FormData();
     formData.append('file', file);
-    setReceiptFileName(file.name);
     setIsProcessing(true);
 
     try {
@@ -87,7 +85,7 @@ export function ReceiptUploader() {
               Review the extracted data below, edit if needed, then save it to the email folder.
             </div>
 
-            <ReceiptForm initial={result} receiptFileName={receiptFileName} />
+            <ReceiptForm initial={result} />
           </div>
         </div>
       ) : null}

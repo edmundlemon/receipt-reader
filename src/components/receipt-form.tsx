@@ -3,68 +3,25 @@
 import { useState, type FormEvent } from 'react';
 import { ReceiptExtraction, ReceiptRecord } from '@/lib/types';
 import { saveReceiptToBrowser } from '@/lib/browser-storage';
+import { normalizeToISODate } from '@/lib/receipt-file-name';
 
 type Props = {
   initial: ReceiptExtraction;
-  receiptFileName: string;
 };
 
-export function ReceiptForm({ initial, receiptFileName }: Props) {
+export function ReceiptForm({ initial }: Props) {
   const [email, setEmail] = useState('');
   const [form, setForm] = useState(initial);
   const [message, setMessage] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-
-  function normalizeToISODate(raw: string) {
-    if (!raw) return '';
-
-    // Already ISO date
-    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-      return raw;
-    }
-
-    // Try parsing generic date strings (e.g. full ISO timestamp)
-    const parsed = new Date(raw);
-    if (!Number.isNaN(parsed.getTime())) {
-      return parsed.toISOString().slice(0, 10);
-    }
-
-    // Support legacy dd/mm/yyyy or dd-mm-yyyy inputs
-    const legacy = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
-    if (legacy) {
-      const dd = legacy[1].padStart(2, '0');
-      const mm = legacy[2].padStart(2, '0');
-      let yyyy = legacy[3];
-      if (yyyy.length === 2) {
-        yyyy = Number(yyyy) > 68 ? `19${yyyy}` : `20${yyyy}`;
-      }
-      return `${yyyy}-${mm}-${dd}`;
-    }
-
-    return '';
-  }
+  const [hasSaved, setHasSaved] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsSaving(true);
     setMessage('');
 
-    // create a filename-safe merchant string
-    function sanitizeForFile(name: string) {
-      return name
-        .trim()
-        .toLowerCase()
-        .replace(/\s+/g, '_')
-        .replace(/[^a-z0-9_\-]/g, '')
-        .slice(0, 100);
-    }
-
-      const isoDate = normalizeToISODate(String(form.date ?? ''));
-      const filenameDatePart = isoDate;
-    const merchantPart = sanitizeForFile(String(form.merchantName ?? 'receipt'));
-    const origExtMatch = String(receiptFileName ?? '').match(/\.([a-zA-Z0-9]+)$/);
-    const ext = origExtMatch ? `.${origExtMatch[1]}` : '.pdf';
-    const computedFileName = [filenameDatePart, merchantPart].filter(Boolean).join('_') + ext;
+    const isoDate = normalizeToISODate(String(form.date ?? ''));
     try {
       const normalizedEmail = email.trim().toLowerCase();
       if (!normalizedEmail) {
@@ -75,7 +32,6 @@ export function ReceiptForm({ initial, receiptFileName }: Props) {
       const record: ReceiptRecord = {
         id,
         email: normalizedEmail,
-        receiptFileName: computedFileName,
         merchantName: String(form.merchantName ?? ''),
         date: isoDate,
         currency: String(form.currency ?? ''),
@@ -85,6 +41,7 @@ export function ReceiptForm({ initial, receiptFileName }: Props) {
 
       saveReceiptToBrowser(record);
       setMessage('Receipt saved to your browser storage (not cloud).');
+      setHasSaved(true);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Unable to save receipt.');
     } finally {
@@ -103,7 +60,10 @@ export function ReceiptForm({ initial, receiptFileName }: Props) {
           type="email"
           required
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setHasSaved(false);
+          }}
           className="mt-2 w-full rounded-2xl border border-border bg-white px-4 py-3 text-sm outline-none transition focus:border-accent"
           placeholder="name@example.com"
         />
@@ -125,10 +85,13 @@ export function ReceiptForm({ initial, receiptFileName }: Props) {
               type={key === 'date' ? 'date' : 'text'}
               value={form[key as keyof ReceiptExtraction]}
               onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  [key]: event.target.value
-                }))
+                {
+                  setForm((current) => ({
+                    ...current,
+                    [key]: event.target.value
+                  }));
+                  setHasSaved(false);
+                }
               }
               className="mt-2 w-full rounded-2xl border border-border bg-white px-4 py-3 text-sm outline-none transition focus:border-accent"
             />
@@ -139,10 +102,10 @@ export function ReceiptForm({ initial, receiptFileName }: Props) {
       <div className="flex items-center gap-3">
         <button
           type="submit"
-          disabled={isSaving}
+          disabled={isSaving || hasSaved}
           className="rounded-full bg-foreground px-5 py-3 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isSaving ? 'Saving...' : 'Save receipt'}
+          {isSaving ? 'Saving...' : hasSaved ? 'Saved' : 'Save receipt'}
         </button>
         {message ? <p className="text-sm text-muted">{message}</p> : null}
       </div>
