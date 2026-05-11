@@ -18,7 +18,7 @@ export default function HomePage() {
         <section className="grid flex-1 gap-10 py-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
           <div className="max-w-xl space-y-6">
             <p className="text-sm leading-6 text-muted md:text-base">
-			  Tired of manual data entry? This app uses AI to extra receipt email details and save it. Retrieve your data with your email and filter by month or date range. It's a simple way to digitize and organize your receipts without the hassle.
+			  Tired of manual data entry? This app uses AI to extract receipt email details and save it. Retrieve your data with your email and filter by month or date range. It's a simple way to digitize and organize your receipts without the hassle.
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
               {[
