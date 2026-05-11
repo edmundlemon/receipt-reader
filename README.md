@@ -1,6 +1,6 @@
 # Receipt Reader
 
-A minimalist Next.js app that lets users upload a receipt, extracts key fields with Gemini Flash 3.5 Lite, lets them review and edit the result, and saves JSON records grouped by email in your local browser storage. It keeps your receipts organized!!!
+A minimalist Next.js app that lets users upload a receipt, extracts key fields with Gemini 3.1 Flash Lite, lets them review and edit the result, and saves JSON records grouped by email in your local browser storage. It keeps your receipts organized!!!
 
 ## Features
 
@@ -26,7 +26,7 @@ Records are saved in browser local storage.
 
 ## Model used in this project
 
-Gemini Flash 3.5 Lite
+Gemini 3.5 Flash Lite
 
 ## Prompt used to extract receipt data
 
