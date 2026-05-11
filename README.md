@@ -25,6 +25,8 @@ A minimalist Next.js app that lets users upload a receipt, extracts key fields w
 
 By default, records are saved under `receipt-data/<email>/receipts.json` in local development. The app creates the email folder automatically when it does not exist.
 
+On Vercel, the filesystem is not a durable database. The app falls back to `/tmp/receipt-data` there so it can run, but those files are temporary and can be cleared between deploys or cold starts. For persistent production storage, switch the storage layer to Vercel KV, a database, or blob storage.
+
 ## Model used in this project
 
 Gemini Flash 3.5 Lite

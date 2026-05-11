@@ -2,7 +2,19 @@ import { promises as fs } from 'fs';
 import path from 'path';
 import { ReceiptRecord, ReceiptStorageEnvelope } from '@/lib/types';
 
-const STORAGE_ROOT = process.env.RECEIPT_STORAGE_DIR ?? path.join(process.cwd(), 'receipt-data');
+function resolveStorageRoot() {
+  if (process.env.RECEIPT_STORAGE_DIR) {
+    return process.env.RECEIPT_STORAGE_DIR;
+  }
+
+  if (process.env.VERCEL) {
+    return '/tmp/receipt-data';
+  }
+
+  return path.join(process.cwd(), 'receipt-data');
+}
+
+const STORAGE_ROOT = resolveStorageRoot();
 
 function sanitizeEmail(email: string) {
   return email.trim().toLowerCase().replace(/[<>:"/\\|?*\x00-\x1F]/g, '_');
@@ -39,7 +51,13 @@ export async function saveReceiptRecord(record: ReceiptRecord) {
 
   const filePath = storageFilePath(email);
   await fs.mkdir(path.dirname(filePath), { recursive: true });
-  await fs.writeFile(filePath, JSON.stringify(updated, null, 2), 'utf8');
+
+  try {
+    await fs.writeFile(filePath, JSON.stringify(updated, null, 2), 'utf8');
+  } catch (error) {
+    throw new Error('Unable to save receipt on this deployment target. Use Vercel KV, Blob, or a database for persistent storage.');
+  }
+
   return updated;
 }
 
