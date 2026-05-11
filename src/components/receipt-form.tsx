@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { ReceiptExtraction } from '@/lib/types';
+import { ReceiptExtraction, ReceiptRecord } from '@/lib/types';
+import { saveReceiptToBrowser } from '@/lib/browser-storage';
 
 type Props = {
   initial: ReceiptExtraction;
@@ -65,28 +66,25 @@ export function ReceiptForm({ initial, receiptFileName }: Props) {
     const ext = origExtMatch ? `.${origExtMatch[1]}` : '.pdf';
     const computedFileName = [filenameDatePart, merchantPart].filter(Boolean).join('_') + ext;
     try {
-      const response = await fetch('/api/receipts', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          email,
-          receiptFileName: computedFileName,
-          // ensure date saved in ISO yyyy-mm-dd format
-          ...{
-            ...form,
-            date: isoDate
-          }
-        })
-      });
-
-      const data = (await response.json()) as { error?: string };
-      if (!response.ok) {
-        throw new Error(data.error || 'Unable to save receipt.');
+      const normalizedEmail = email.trim().toLowerCase();
+      if (!normalizedEmail) {
+        throw new Error('Email is required.');
       }
 
-      setMessage('Receipt saved.');
+      const id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}`;
+      const record: ReceiptRecord = {
+        id,
+        email: normalizedEmail,
+        receiptFileName: computedFileName,
+        merchantName: String(form.merchantName ?? ''),
+        date: isoDate,
+        currency: String(form.currency ?? ''),
+        grandTotal: String(form.grandTotal ?? ''),
+        createdAt: new Date().toISOString()
+      };
+
+      saveReceiptToBrowser(record);
+      setMessage('Receipt saved to your browser storage (not cloud).');
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Unable to save receipt.');
     } finally {
@@ -148,6 +146,7 @@ export function ReceiptForm({ initial, receiptFileName }: Props) {
         </button>
         {message ? <p className="text-sm text-muted">{message}</p> : null}
       </div>
+      <p className="text-xs text-muted">Data is stored in this browser only, not in cloud storage.</p>
     </form>
   );
 }

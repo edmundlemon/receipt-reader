@@ -25,7 +25,7 @@ export default function HomePage() {
                 'Upload receipt files',
                 'AI-powered extraction',
                 'Editable review form',
-                'Email-based JSON retrieval'
+                'Browser Local Storage retrieval'
               ].map((item) => (
                 <div key={item} className="rounded-3xl border border-border bg-panel p-4 shadow-soft">
                   <p className="text-sm font-medium">{item}</p>
@@ -35,7 +35,7 @@ export default function HomePage() {
             <div className="rounded-3xl border border-border bg-foreground p-6 text-white shadow-soft">
               <p className="text-sm uppercase tracking-[0.2em] text-white/70">Persistence model</p>
               <p className="mt-3 text-base leading-7 text-white/90">
-                Each email gets its own folder with a receipts.json file. New saves append records to that folder for retrieval. Retrive with your email and filter by month or date range.
+                Receipts are saved in your current browser localStorage under your email key. This is not cloud storage, so data is only available on this browser/device.
               </p>
             </div>
           </div>

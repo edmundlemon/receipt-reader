@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { ReceiptStorageEnvelope } from '@/lib/types';
+import { getReceiptsByEmailFromBrowser } from '@/lib/browser-storage';
 
 export default function RetrievePage() {
   const [email, setEmail] = useState('');
@@ -19,14 +20,10 @@ export default function RetrievePage() {
     setData(null);
 
     try {
-      const response = await fetch(`/api/receipts?email=${encodeURIComponent(email)}`);
-      const payload = (await response.json()) as ReceiptStorageEnvelope & { error?: string };
-      if (!response.ok) {
-        throw new Error(payload.error || 'Could not retrieve receipts.');
-      }
+      const payload = getReceiptsByEmailFromBrowser(email);
       setData(payload);
       if (!payload.receipts.length) {
-        setMessage('No receipts found for that email.');
+        setMessage('No receipts found for that email in this browser.');
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not retrieve receipts.');
@@ -125,6 +122,7 @@ export default function RetrievePage() {
             </button>
           </div>
           {message ? <p className="mt-3 text-sm text-gray-600">{message}</p> : null}
+          <p className="mt-2 text-xs text-gray-500">This page reads from browser local storage only, not cloud storage.</p>
         </form>
 
         {data ? (
